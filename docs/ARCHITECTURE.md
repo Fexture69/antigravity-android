@@ -79,6 +79,7 @@ Exposed via `addJavascriptInterface(bridge, "Android")` (and aliased to `window.
 - **300ms Tap Delay Elimination:** Injects `touch-action: manipulation` across all clickable elements.
 - **Virtual Viewport Adaptation:** Tracks `window.visualViewport.resize` and updates `--agy-vvh` for accurate layout sizing when the on-screen keyboard toggles.
 - **Touch Model Selector Patch:** Intercepts hover-dependent Radix/Base UI dropdowns, synthesizing pointer events and `ArrowRight` keystrokes on tap.
+- **Custom Models:** Enables the upstream custom-model editor on Android and persists model definitions in the app WebView's origin-scoped storage.
 
 ---
 

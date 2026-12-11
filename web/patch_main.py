@@ -25,6 +25,15 @@ def must_replace(content, old, new, label):
     return content.replace(old, new, 1)
 
 
+def apply_custom_models_patch(content):
+    return must_replace(
+        content,
+        "let X=Y.features.customModelsFeature?.customModelsProvider;X&&A.dispatch(f$a(X));",
+        'if(typeof window!=="undefined"&&window.Android){Y.features=Y.features||{};var _cmFeature=Y.features.customModelsFeature||(Y.features.customModelsFeature={});if(!_cmFeature.customModelsProvider){var _cmKey="agy.customModels.v1",_cmListeners=new Set,_cmRead=()=>{var _raw=window.localStorage.getItem(_cmKey),_models=_raw?JSON.parse(_raw):{};if(!_models||typeof _models!=="object"||Array.isArray(_models))throw Error("Invalid saved custom model configuration");return{customModels:_models}},_cmProvider={getState:_cmRead,onDidChange:_listener=>{_cmListeners.add(_listener);return{dispose:()=>_cmListeners.delete(_listener)}},pushUpdate:_update=>{var _models={..._cmRead().customModels};switch(_update.type){case"addCustomModel":_models[_update.label]=_update.modelInfo;break;case"editCustomModel":delete _models[_update.oldLabel];_models[_update.label]=_update.modelInfo;break;case"removeCustomModel":delete _models[_update.label];break;default:throw Error("Unsupported custom model update: "+_update.type)}window.localStorage.setItem(_cmKey,JSON.stringify(_models));var _next={customModels:_models};for(var _listener of _cmListeners)_listener(_next)}};_cmFeature.customModelsProvider=_cmProvider}}let X=Y.features.customModelsFeature?.customModelsProvider;X&&A.dispatch(f$a(X));',
+        "android_custom_models_provider",
+    )
+
+
 LOADER_INIT_V3 = (
     'typeof window!=="undefined"&&!window.__agMpSmartV3&&(window.__agMpSmartV3=!0,window.__agLoadMarketplaceCatalog=()=>{'
     'if(window.__agMpCatalog)return Promise.resolve(window.__agMpCatalog);'
@@ -169,6 +178,12 @@ def patch_main(file_path):
         and 'geminiApiKeys:{feature:{enabled:!0}' in content
         and "window.Android.relaunchApp" in content
     ):
+        if "agy.customModels.v1" not in content:
+            content = apply_custom_models_patch(content)
+            with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(content)
+            print("[web-patch-2.39.0] Added Android custom model support")
+            return True
         print("[web-patch-2.39.0] main.js already patched (v2.39.0 Android UI + Application Tab + Smart Marketplace V3 + RootEB)")
         return True
 
@@ -529,6 +544,7 @@ def patch_main(file_path):
     content = apply_android_sandbox_capability_patch(content)
     content = apply_lexical_composer_bidi_patch(content)
     content = apply_gemini_api_key_patch(content)
+    content = apply_custom_models_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 
