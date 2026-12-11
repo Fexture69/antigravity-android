@@ -54,9 +54,15 @@ bash build.sh --dry-run
 bash build.sh --no-patch
 ```
 
+## 3. GitHub Actions Release Build
+
+Use **Actions → Release APK → Run workflow** to build the standard release APK. Pushes to `main` and the current `fluffy-parakeet` build branch, as well as pull requests targeting `main`, also build and publish the APK as an artifact.
+
+The workflow uses a generated debug signing key unless all four repository secrets are configured: `AGY_RELEASE_KEYSTORE_BASE64` (base64-encoded keystore), `AGY_RELEASE_KEY_ALIAS`, `AGY_RELEASE_STORE_PASSWORD`, and `AGY_RELEASE_KEY_PASSWORD`. Artifacts are named `antigravity-release` when release signing is configured and `antigravity-release-debug-signed` otherwise; the latter cannot update an installation signed with the production key.
+
 ---
 
-## 3. Build Pipeline Phases (`build/phases/`)
+## 4. Build Pipeline Phases (`build/phases/`)
 
 The build orchestrator executes the following phases in strictly sequential order:
 
@@ -87,7 +93,7 @@ flowchart TD
 
 ---
 
-## 4. Verification & Testing
+## 5. Verification & Testing
 
 To test and verify individual components without triggering a full APK build:
 
@@ -117,7 +123,7 @@ bash web/build.sh
 
 ---
 
-## 5. Troubleshooting Common Issues
+## 6. Troubleshooting Common Issues
 
 ### Issue: `aapt: command not found`
 Install the Android SDK Build-Tools or link `aapt`, `zipalign`, and `apksigner` into your `$PATH`.

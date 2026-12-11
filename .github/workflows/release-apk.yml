@@ -1,0 +1,76 @@
+name: Release APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - fluffy-parakeet
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build standard release APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || test "${PIPESTATUS[1]}" -eq 0
+          sdkmanager --install "build-tools;35.0.0"
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+
+      - name: Build APK
+        id: build
+        env:
+          AGY_RELEASE_KEYSTORE_BASE64: ${{ github.event_name == 'workflow_dispatch' && secrets.AGY_RELEASE_KEYSTORE_BASE64 || '' }}
+          AGY_RELEASE_KEY_ALIAS: ${{ github.event_name == 'workflow_dispatch' && secrets.AGY_RELEASE_KEY_ALIAS || '' }}
+          AGY_RELEASE_STORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.AGY_RELEASE_STORE_PASSWORD || '' }}
+          AGY_RELEASE_KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.AGY_RELEASE_KEY_PASSWORD || '' }}
+        run: |
+          if [[ -n "$AGY_RELEASE_KEYSTORE_BASE64" || -n "$AGY_RELEASE_KEY_ALIAS" || -n "$AGY_RELEASE_STORE_PASSWORD" || -n "$AGY_RELEASE_KEY_PASSWORD" ]]; then
+            if [[ -z "$AGY_RELEASE_KEYSTORE_BASE64" || -z "$AGY_RELEASE_KEY_ALIAS" || -z "$AGY_RELEASE_STORE_PASSWORD" || -z "$AGY_RELEASE_KEY_PASSWORD" ]]; then
+              echo "All four AGY_RELEASE signing secrets must be configured together." >&2
+              exit 1
+            fi
+            export KEYSTORE="$RUNNER_TEMP/agy-release.keystore"
+            printf '%s' "$AGY_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+            chmod 600 "$KEYSTORE"
+            export KEY_ALIAS="$AGY_RELEASE_KEY_ALIAS"
+            export STORE_PASS="$AGY_RELEASE_STORE_PASSWORD"
+            export KEY_PASS="$AGY_RELEASE_KEY_PASSWORD"
+            echo "artifact_name=antigravity-release" >> "$GITHUB_OUTPUT"
+          else
+            echo "No release signing secrets supplied; the APK will use the build script's generated debug key."
+            echo "artifact_name=antigravity-release-debug-signed" >> "$GITHUB_OUTPUT"
+          fi
+          bash build.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.artifact_name }}
+          path: dist/antigravity.apk
+          if-no-files-found: error
+          retention-days: 14
