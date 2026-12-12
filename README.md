@@ -226,6 +226,8 @@ Real-world test: the agent authored a custom Python I/O benchmark and executed m
 
 Choose **Use custom models** on the sign-in screen or **Settings → Models → Custom models → Configure**. Enter the provider's base URL (for example, `https://api.openai.com/v1`) and API key. Enter model IDs separated by commas or new lines, or leave the list empty to discover models from `/v1/models`. Use HTTPS for remote providers. HTTP works on loopback for local servers.
 
+Add **Extra headers** only when your gateway needs them, written as `Name: value` and separated by commas or new lines (for example `X-Cost-Center: Core-Engineering`). They are sent on every gateway request and stored encrypted, because they often carry tokens. OpenCode's gateway requires a session header, so for `opencode.ai` hosts the app adds a stable per-install `x-opencode-session` automatically; entering your own value overrides it.
+
 Saving restarts the agent. The provider replaces the built-in catalog and receives agent requests, including relevant workspace content. The agent uses the [OpenAI Chat Completions gateway](https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/connect-enterprise-gateway). Choose a model that supports streaming and tool calls. The Android dialog stores the key encrypted with Android Keystore. Leave the key blank to keep it for the same URL. Select **Remove** to clear the configuration and return to built-in models.
 
 Build this fork with the [release APK workflow](docs/BUILD.md#github-actions-release-apk) — it produces a normally signed, installable `antigravity-release` APK (a local release key is used when no signing secrets are configured). The upstream downloads below do not include these changes.

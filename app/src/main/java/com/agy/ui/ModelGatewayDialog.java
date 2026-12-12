@@ -48,9 +48,13 @@ public final class ModelGatewayDialog {
         EditText models = field(form, "Model IDs (optional)", "Comma-separated or one per line",
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         models.setText(gateway.models());
+        EditText headers = field(form, "Extra headers (optional)",
+                "Name: value, separated by commas or new lines", InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        headers.setText(gateway.headers());
         TextView info = new TextView(host);
         info.setText("Leave model IDs blank to discover models. This provider replaces the built-in catalog "
-                + "and receives agent requests, including relevant workspace content. Saving restarts the agent.");
+                + "and receives agent requests, including relevant workspace content. Saving restarts the agent. "
+                + "Headers carry tokens, so they are stored encrypted. OpenCode hosts get a session header automatically.");
         form.addView(info);
         AlertDialog.Builder builder = new AlertDialog.Builder(host)
                 .setTitle("OpenAI-compatible models").setView(scroll)
@@ -61,24 +65,25 @@ public final class ModelGatewayDialog {
         dialog.show();
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v ->
                 update(host, dialog, gateway, info, url.getText().toString(),
-                        models.getText().toString(), key.getText().toString().trim()));
+                        models.getText().toString(), headers.getText().toString(),
+                        key.getText().toString().trim()));
         if (gateway.configured()) {
             dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v ->
                     new AlertDialog.Builder(host).setMessage("Delete the saved API key and restart with built-in models?")
                             .setNegativeButton(android.R.string.cancel, null)
                             .setPositiveButton("Remove", (d, which) ->
-                                    update(host, dialog, gateway, info, null, null, null)).show());
+                                    update(host, dialog, gateway, info, null, null, null, null)).show());
         }
     }
 
     private static void update(Activity host, AlertDialog dialog, ModelGateway gateway, TextView info,
-                               String url, String models, String key) {
+                               String url, String models, String headers, String key) {
         dialog.setCancelable(false);
         setButtonsEnabled(dialog, false);
         new Thread(() -> {
             try {
                 if (url == null) gateway.clear();
-                else gateway.save(new GatewayConfig(url, models), key);
+                else gateway.save(new GatewayConfig(url, models, headers), key, headers);
                 host.runOnUiThread(() -> {
                     if (dialog.isShowing()) dialog.dismiss();
                     CoreServerService.requestRelaunch(host.getApplicationContext());
