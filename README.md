@@ -228,7 +228,7 @@ Choose **Use custom models** on the sign-in screen or **Settings → Models → 
 
 Saving restarts the agent. The provider replaces the built-in catalog and receives agent requests, including relevant workspace content. The agent uses the [OpenAI Chat Completions gateway](https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/connect-enterprise-gateway). Choose a model that supports streaming and tool calls. The Android dialog stores the key encrypted with Android Keystore. Leave the key blank to keep it for the same URL. Select **Remove** to clear the configuration and return to built-in models.
 
-Build this fork with the [release APK workflow](docs/BUILD.md#github-actions-release-apk). The upstream downloads below do not include these changes.
+Build this fork with the [release APK workflow](docs/BUILD.md#github-actions-release-apk) — it produces a normally signed, installable `antigravity-release` APK (a local release key is used when no signing secrets are configured). The upstream downloads below do not include these changes.
 
 <table width="100%" style="border-collapse: separate; border-spacing: 8px; border: none;">
   <tr>

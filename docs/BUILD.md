@@ -28,7 +28,8 @@ CERTS_DIR=$AGY_HOME/core/certs               # CA certificates
 SEED_DIR=$AGY_HOME/core/seed                 # Pre-configured onboarding state pbtxt files
 ANDROID_JAR=$AGY_HOME/tools/android.jar      # Android SDK android.jar (API 28+)
 R8_JAR=$AGY_HOME/tools/r8.jar                # D8 dex compiler jar
-# APK signing: ~/.keys/signing.env (private release key) or auto-generated ~/.android/debug.keystore for local dev builds
+# APK signing: ~/.keys/signing.env (explicit key) or a persistent local release key
+#   at ~/.keys/antigravity-release.p12 (generated on first build, never androiddebugkey)
 ```
 
 ---
@@ -57,22 +58,30 @@ bash build.sh --no-patch
 bash build.sh --unsigned
 ```
 
+### Signing model
+
+Every normal build produces a **signed, installable release APK** — never a debug APK and never an unsigned one:
+
+- `bash build.sh` uses `~/.keys/signing.env` when present, otherwise generates a persistent local release key at `~/.keys/antigravity-release.p12` (alias `agy-release`) with a random password saved in `~/.keys/antigravity-release.pass`. The same key is reused on later builds, so in-place upgrades work.
+- `bash build.sh --unsigned` only aligns and verifies the package; use it when a separate signing step must supply the key.
+
+The local key is **not** the upstream key. An APK signed with it cannot update an official upstream install in place (Android requires the same signature). It is otherwise a normal release APK.
+
 ### GitHub Actions release APK
 
-Run **Actions → Build release APK → Run workflow** or push a `v*` tag. Download the artifact from the workflow run. The workflow builds the standard `com.agy` package, with the regular engine patches and no region bypass.
+Run **Actions → Build release APK → Run workflow** or push a `v*` tag. Download the **antigravity-release** artifact from the workflow run. The workflow builds the standard `com.agy` package, with the regular engine patches and no region bypass, and always signs it:
 
-With no signing secrets, the workflow produces **antigravity-unsigned** for external signing. Android cannot install this APK until it is signed. The workflow never generates a substitute key. The local default `bash build.sh` can still generate a development key.
-
-For authorized upstream signing, configure all four GitHub Actions secrets on a trusted repository.
+- With all four `APK_*` secrets configured, it signs with that keystore. If the certificate matches the [upstream release certificate](https://github.com/Yhoanes/antigravity-android/releases/tag/v2.39.0) (SHA-256 fingerprint `c6a2b4f65320c3fc0cf009cb13abb2a779bf78aeb5d3c51ed218bdaf11c48010`) the run reports an upstream-signed release.
+- Without secrets, it generates a fresh release key for that run and signs with it. The APK is normally installable, but the signature changes between runs unless you configure secrets.
 
 | Secret | Value |
 | --- | --- |
-| `APK_KEYSTORE_BASE64` | Base64-encoded upstream JKS or PKCS12 keystore |
+| `APK_KEYSTORE_BASE64` | Base64-encoded JKS or PKCS12 keystore |
 | `APK_KEY_ALIAS` | Signing key alias |
 | `APK_STORE_PASSWORD` | Keystore password |
 | `APK_KEY_PASSWORD` | Private key password |
 
-Incomplete credentials or a mismatched signer fail the run. The **antigravity-release** artifact requires an APK signed with the same certificate as [Yhoanes v2.39.0](https://github.com/Yhoanes/antigravity-android/releases/tag/v2.39.0). Its SHA-256 certificate fingerprint is `c6a2b4f65320c3fc0cf009cb13abb2a779bf78aeb5d3c51ed218bdaf11c48010`. Verify it with `apksigner verify --print-certs dist/antigravity.apk`. The public certificate alone cannot sign a modified APK.
+Partial credentials fail the run. The public upstream certificate alone cannot sign anything — you need its private key to reproduce the upstream signature. Verify any APK with `apksigner verify --print-certs dist/antigravity.apk`.
 
 ---
 

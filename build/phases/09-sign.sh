@@ -10,8 +10,8 @@ if [ "$UNSIGNED" -eq 1 ]; then
 fi
 
 if [ ! -f "$KEYSTORE" ]; then
-    if [ "$KEY_ALIAS" = "androiddebugkey" ]; then
-        log "[sign] release keystore not configured; generating local dev keystore at $KEYSTORE"
+    if [ "${LOCAL_RELEASE_KEY:-0}" -eq 1 ]; then
+        log "[sign] no release key yet; generating local release keystore at $KEYSTORE"
         mkdir -p "$(dirname "$KEYSTORE")"
         keytool -genkeypair \
             -keystore "$KEYSTORE" \
@@ -22,7 +22,7 @@ if [ ! -f "$KEYSTORE" ]; then
             -validity 10000 \
             -storepass "$STORE_PASS" \
             -keypass "$KEY_PASS" \
-            -dname "CN=Local Dev Build, O=Antigravity" >/dev/null 2>&1
+            -dname "CN=Antigravity Local Release, O=Antigravity" >/dev/null 2>&1
     else
         die "configured release keystore not found: $KEYSTORE"
     fi

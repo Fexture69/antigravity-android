@@ -6,6 +6,9 @@ log "[9b/9] verify APK"
 zipalign -c -p 4 "$OUT_APK"
 if [ "$UNSIGNED" -eq 0 ]; then
     apksigner verify --verbose "$OUT_APK"
+    _signer="$(apksigner verify --print-certs "$OUT_APK" \
+        | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' | head -n 1)"
+    log "[verify] signer SHA-256: ${_signer:-unknown}"
 fi
 
 # fail-closed: verify packaged bootstrap gzip, pure Unix LF on all shebang scripts,
