@@ -71,14 +71,15 @@ jobs:
           else
             # No secret configured: generate a real release key so the artifact is
             # a normal, installable APK instead of a debug-signed or unsigned one.
-            keystore=$(mktemp --suffix=.p12)
-            trap 'rm -f "$keystore"' EXIT
+            tmpdir=$(mktemp -d)
+            trap 'rm -rf "$tmpdir"' EXIT
+            keystore="$tmpdir/release.p12"
             alias=agy-release
             pass=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
             keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias "$alias" \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass "$pass" -keypass "$pass" \
-              -dname "CN=Antigravity CI Release, O=Antigravity" >/dev/null 2>&1
+              -dname "CN=Antigravity CI Release, O=Antigravity"
             apksigner sign --ks "$keystore" --ks-key-alias "$alias" \
               --ks-pass pass:"$pass" --key-pass pass:"$pass" \
               --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
