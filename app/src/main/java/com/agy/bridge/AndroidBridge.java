@@ -423,6 +423,11 @@ public final class AndroidBridge {
     }
 
     @JavascriptInterface
+    public void showModelGatewayAuth(String authToken) {
+        if (isAuthorized(authToken)) ui.showModelGateway();
+    }
+
+    @JavascriptInterface
     public void relaunchAppAuth(String authToken) {
         if (!isAuthorized(authToken)) return;
         com.agy.core.CoreServerService.requestRelaunch(appContext);

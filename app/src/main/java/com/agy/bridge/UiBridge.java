@@ -18,6 +18,11 @@ public final class UiBridge {
         this.activity = activity;
     }
 
+    public void showModelGateway() {
+        final MainActivity host = activity;
+        if (host != null) host.runOnUiThread(() -> com.agy.ui.ModelGatewayDialog.show(host));
+    }
+
     public void onUiReady() {
         Log.i(TAG, "onUiReady() received from JavaScript; posting dismissSplash");
         final MainActivity host = this.activity;

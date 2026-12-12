@@ -80,6 +80,7 @@ public final class AppHtmlInjector {
                     + "setPowerSettings:function(k,s,m){return _nb.setPowerSettingsAuth(_bt,!!k,!!s,Number(m)||0);},"
                     + "stopCoreAndExit:function(){return _nb.stopCoreAndExitAuth(_bt);},"
                     + "relaunchApp:function(){return _nb.relaunchAppAuth(_bt);},"
+                    + "showModelGateway:function(){return _nb.showModelGatewayAuth(_bt);},"
                     + "reportAgentActivity:function(){return _nb.reportAgentActivityAuth(_bt);}"
                     + "});"
                     + "try{Object.defineProperty(window,'Android',{value:_api,writable:false,configurable:false});}catch(_e2){window.Android=_api;}"

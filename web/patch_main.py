@@ -148,6 +148,30 @@ def apply_gemini_api_key_patch(content):
     return content
 
 
+def apply_model_gateway_patch(content):
+    # Both the checked-in Android bundle and a fresh upstream bundle pass here.
+    # The form and the API key live exclusively in the native dialog.
+    settings = 'F.createElement(Vvc,null),F.createElement(huc,'
+    onboarding = 'd&&F.createElement(OTd,{onClick:d}),f,r):'
+    for anchor, button, name in (
+        (settings,
+         'F.createElement(ET,{title:"Custom models",id:"agy-model-gateway"},'
+         'F.createElement(CT,null,F.createElement(DT,{label:"OpenAI-compatible provider",'
+         'description:"Configure a base URL, API key and models for agent chat.",'
+         'rightElement:F.createElement($G,{variant:"secondary",size:"sm",'
+         'onClick:()=>window.Android.showModelGateway()},"Configure")})))',
+         "gateway_settings"),
+        (onboarding,
+         'F.createElement($G,{variant:"secondary",size:"lg",className:"w-full shrink-0",'
+         'disabled:l||m,onClick:()=>window.Android.showModelGateway()},"Use custom models")',
+         "gateway_onboarding"),
+    ):
+        replacement = 'typeof window.Android?.showModelGateway==="function"&&' + button + ',' + anchor
+        if replacement not in content:
+            content = must_replace(content, anchor, replacement, name)
+    return content
+
+
 def patch_main(file_path):
     if not os.path.isfile(file_path):
         print(f"[web-patch-2.39.0] file not found: {file_path}", file=sys.stderr)
@@ -169,7 +193,10 @@ def patch_main(file_path):
         and 'geminiApiKeys:{feature:{enabled:!0}' in content
         and "window.Android.relaunchApp" in content
     ):
-        print("[web-patch-2.39.0] main.js already patched (v2.39.0 Android UI + Application Tab + Smart Marketplace V3 + RootEB)")
+        updated = apply_model_gateway_patch(content)
+        if updated != content:
+            with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(updated)
         return True
 
     # 1a. x_() system theme resolver via window.Android.getTheme()
@@ -529,6 +556,7 @@ def patch_main(file_path):
     content = apply_android_sandbox_capability_patch(content)
     content = apply_lexical_composer_bidi_patch(content)
     content = apply_gemini_api_key_patch(content)
+    content = apply_model_gateway_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 

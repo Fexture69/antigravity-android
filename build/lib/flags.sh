@@ -10,8 +10,10 @@ parse_args() {
     DRY_RUN=0
     DEV_MODE=0
     REGION_BYPASS=0
+    UNSIGNED=0
     for arg in "$@"; do
         case "$arg" in
+            --unsigned)               UNSIGNED=1 ;;
             --dev)                    DEV_MODE=1 ;;
             --no-patch)               NO_PATCH=1 ;;
             --dry-run)                DRY_RUN=1 ;;

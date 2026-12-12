@@ -14,6 +14,7 @@
 #   -> zipalign -> apksigner -> dist/agy.apk -> apksigner verify
 #
 # Flags:
+#   --unsigned       align and verify the package for external signing
 #   --region-bypass  build release with region/eligibility gate bypass (dist/antigravity-bypass.apk)
 #   --dev            build dev edition (com.agy.dev, Antigravity Dev, port 45158, dist/antigravity-dev.apk)
 #   --no-patch       debug: use the vanilla core, skip patch_runner.

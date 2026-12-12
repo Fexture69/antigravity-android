@@ -2,8 +2,11 @@
 #
 # 09b-verify.sh - verify the signature and the packaged bootstrap asset.
 
-log "[9b/9] apksigner verify + bootstrap check"
-apksigner verify --verbose "$OUT_APK"
+log "[9b/9] verify APK"
+zipalign -c -p 4 "$OUT_APK"
+if [ "$UNSIGNED" -eq 0 ]; then
+    apksigner verify --verbose "$OUT_APK"
+fi
 
 # fail-closed: verify packaged bootstrap gzip, pure Unix LF on all shebang scripts,
 # and pure ARMv8.0-A instruction compliance for liblse_compat.so.

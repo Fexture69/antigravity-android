@@ -222,6 +222,14 @@ Real-world test: the agent authored a custom Python I/O benchmark and executed m
 
 ## Installation & Getting Started
 
+### OpenAI-compatible models in this fork
+
+Choose **Use custom models** on the sign-in screen or **Settings → Models → Custom models → Configure**. Enter the provider's base URL (for example, `https://api.openai.com/v1`) and API key. Enter model IDs separated by commas or new lines, or leave the list empty to discover models from `/v1/models`. Use HTTPS for remote providers. HTTP works on loopback for local servers.
+
+Saving restarts the agent. The provider replaces the built-in catalog and receives agent requests, including relevant workspace content. The agent uses the [OpenAI Chat Completions gateway](https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/connect-enterprise-gateway). Choose a model that supports streaming and tool calls. The Android dialog stores the key encrypted with Android Keystore. Leave the key blank to keep it for the same URL. Select **Remove** to clear the configuration and return to built-in models.
+
+Build this fork with the [release APK workflow](docs/BUILD.md#github-actions-release-apk). The upstream downloads below do not include these changes.
+
 <table width="100%" style="border-collapse: separate; border-spacing: 8px; border: none;">
   <tr>
     <td width="33%" valign="top" style="border: 1px solid rgba(128, 128, 128, 0.2); border-radius: 12px; padding: 16px;">

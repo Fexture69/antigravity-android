@@ -2,7 +2,12 @@
 #
 # 09-sign.sh - zipalign and sign the APK (v2 + v3) with the configured keystore.
 
-log "[9/9] zipalign + sign"
+log "[9/9] zipalign"
+if [ "$UNSIGNED" -eq 1 ]; then
+    OUT_APK="${OUT_APK%.apk}-unsigned.apk"
+    zipalign -f -p 4 "$BUILD_DIR/unaligned.apk" "$OUT_APK"
+    return 0
+fi
 
 if [ ! -f "$KEYSTORE" ]; then
     if [ "$KEY_ALIAS" = "androiddebugkey" ]; then
@@ -30,7 +35,7 @@ apksigner sign \
     --v3-signing-enabled true \
     --ks "$KEYSTORE" \
     --ks-key-alias "$KEY_ALIAS" \
-    --ks-pass "pass:$STORE_PASS" \
-    --key-pass "pass:$KEY_PASS" \
+    --ks-pass env:STORE_PASS \
+    --key-pass env:KEY_PASS \
     --out "$OUT_APK" \
     "$BUILD_DIR/aligned.apk"

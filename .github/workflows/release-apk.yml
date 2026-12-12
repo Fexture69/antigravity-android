@@ -1,0 +1,76 @@
+name: Build release APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check gateway configuration and workbench
+        run: |
+          javac -d "$RUNNER_TEMP/tests" app/src/main/java/com/agy/core/GatewayConfig.java tests/GatewayConfigTest.java
+          java -ea -cp "$RUNNER_TEMP/tests" com.agy.core.GatewayConfigTest
+          python3 web/patch_main.py web/main.js
+          node --check web/main.js
+          git diff --exit-code --quiet -- web/main.js
+      - name: Prepare Android build tools
+        run: |
+          sdkmanager 'build-tools;35.0.0'
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-user
+      - name: Build and verify aligned release
+        run: bash build.sh --unsigned
+      - name: Sign only with the upstream release key
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
+          STORE_PASS: ${{ secrets.APK_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.APK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64$KEY_ALIAS$STORE_PASS$KEY_PASS" ]]; then
+            echo "::warning::No signing credentials. The unsigned APK requires upstream signing before installation."
+            echo "apk=dist/antigravity-unsigned.apk" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          : "${KEYSTORE_BASE64:?Missing APK_KEYSTORE_BASE64}" "${KEY_ALIAS:?Missing APK_KEY_ALIAS}"
+          : "${STORE_PASS:?Missing APK_STORE_PASSWORD}" "${KEY_PASS:?Missing APK_KEY_PASSWORD}"
+          keystore=$(mktemp)
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset KEYSTORE_BASE64
+          apksigner sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASS --key-pass env:KEY_PASS \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --out dist/antigravity.apk dist/antigravity-unsigned.apk
+          # Yhoanes/antigravity-android v2.39.0 release certificate, not the APK hash.
+          expected=c6a2b4f65320c3fc0cf009cb13abb2a779bf78aeb5d3c51ed218bdaf11c48010
+          certs=$(apksigner verify --print-certs dist/antigravity.apk)
+          actual=$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' <<< "$certs")
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::APK signer does not match the upstream certificate."
+            exit 1
+          fi
+          echo "apk=dist/antigravity.apk" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.sign.outputs.apk == 'dist/antigravity.apk' && 'antigravity-release' || 'antigravity-unsigned' }}
+          path: ${{ steps.sign.outputs.apk }}
+          if-no-files-found: error
+          compression-level: 0

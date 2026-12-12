@@ -52,7 +52,27 @@ bash build.sh --dry-run
 
 # 5. Debug / Vanilla Core (Skips patch_runner, packages unpatched core)
 bash build.sh --no-patch
+
+# 6. Aligned release for external signing (dist/antigravity-unsigned.apk)
+bash build.sh --unsigned
 ```
+
+### GitHub Actions release APK
+
+Run **Actions → Build release APK → Run workflow** or push a `v*` tag. Download the artifact from the workflow run. The workflow builds the standard `com.agy` package, with the regular engine patches and no region bypass.
+
+With no signing secrets, the workflow produces **antigravity-unsigned** for external signing. Android cannot install this APK until it is signed. The workflow never generates a substitute key. The local default `bash build.sh` can still generate a development key.
+
+For authorized upstream signing, configure all four GitHub Actions secrets on a trusted repository.
+
+| Secret | Value |
+| --- | --- |
+| `APK_KEYSTORE_BASE64` | Base64-encoded upstream JKS or PKCS12 keystore |
+| `APK_KEY_ALIAS` | Signing key alias |
+| `APK_STORE_PASSWORD` | Keystore password |
+| `APK_KEY_PASSWORD` | Private key password |
+
+Incomplete credentials or a mismatched signer fail the run. The **antigravity-release** artifact requires an APK signed with the same certificate as [Yhoanes v2.39.0](https://github.com/Yhoanes/antigravity-android/releases/tag/v2.39.0). Its SHA-256 certificate fingerprint is `c6a2b4f65320c3fc0cf009cb13abb2a779bf78aeb5d3c51ed218bdaf11c48010`. Verify it with `apksigner verify --print-certs dist/antigravity.apk`. The public certificate alone cannot sign a modified APK.
 
 ---
 
